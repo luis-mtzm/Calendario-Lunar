@@ -5,9 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tarjetas de la Luna</title>
 
-<!-- Librerías externas -->
-<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<!-- Librerías externas con fallbacks -->
+<script>
+// Carga robusta de librerías externas con fallback automático.
+// Si la primera CDN falla (red, bloqueo, versión inexistente), prueba la siguiente.
+function cargarScriptConFallback(urls, nombre) {
+    return new Promise((resolve, reject) => {
+        let i = 0;
+        function intentar() {
+            if (i >= urls.length) {
+                reject(new Error(`No se pudo cargar ${nombre} desde ninguna CDN.`));
+                return;
+            }
+            const s = document.createElement('script');
+            s.src = urls[i];
+            s.onload = () => resolve(urls[i]);
+            s.onerror = () => {
+                console.warn(`Fallo CDN ${i+1} para ${nombre}: ${urls[i]}`);
+                i++;
+                intentar();
+            };
+            document.head.appendChild(s);
+        }
+        intentar();
+    });
+}
+
+window.LIBS_READY = (async () => {
+    await cargarScriptConFallback([
+        'https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js',
+        'https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js',
+        'https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.js',
+    ], 'astronomy-engine');
+
+    await cargarScriptConFallback([
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+    ], 'jsPDF');
+
+    // Verificaciones explícitas
+    if (typeof Astronomy === 'undefined') throw new Error('astronomy-engine cargó pero no expuso el global Astronomy.');
+    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF cargó pero no expuso window.jspdf.jsPDF.');
+    console.log('✓ Librerías listas:', { Astronomy: !!window.Astronomy, jsPDF: !!window.jspdf?.jsPDF });
+    return true;
+})().catch(err => {
+    console.error('Fallo cargando librerías:', err);
+    return false;
+});
+</script>
 
 <style>
 :root {
@@ -682,6 +728,9 @@ async function generarTextoDia(dia, apiKey) {
 // GENERAR PDF (jsPDF)
 // ============================================================
 async function generarPDF(dias, textos, nombreArchivo) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error('La librería jsPDF no está disponible. Recarga la página (Cmd/Ctrl+R) y vuelve a intentar.');
+    }
     const { jsPDF } = window.jspdf;
     // Letter horizontal en cm: 27.94 × 21.59
     const doc = new jsPDF({ orientation: 'landscape', unit: 'cm', format: 'letter' });
@@ -1039,7 +1088,17 @@ async function handleGenerarPDF() {
 // ============================================================
 // INIT
 // ============================================================
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+    // Esperar a que carguen las librerías externas (con fallbacks de CDN).
+    const libsOk = await window.LIBS_READY;
+    if (!libsOk) {
+        mostrarError('No se pudieron cargar las librerías necesarias. Revisa tu conexión a internet y recarga la página. Si el problema persiste, abre la consola del navegador (F12) para ver detalles.');
+        document.getElementById('hoy-aforismo').innerHTML = '—';
+        document.getElementById('hoy-cuerpo').textContent = 'Las librerías no se cargaron. Revisa tu conexión a internet.';
+        document.getElementById('generar-btn').disabled = true;
+        return;
+    }
+
     // ---- API key ----
     const inputKey = document.getElementById('api-key-input');
     const existing = getApiKey();
