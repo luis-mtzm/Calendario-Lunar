@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarjetas de la Luna</title>
+
+<!-- Librerías externas -->
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+
+<style>
+:root {
+    --bg-deep:     #1a2540;
+    --bg-card:     #25324d;
+    --gold-1:      #d4af7a;
+    --gold-2:      #e8c896;
+    --gold-soft:   #b88a5a;
+    --cream:       #f0e0c8;
+    --text-soft:   #c9b89e;
+    --line:        rgba(212, 175, 122, 0.25);
+    --err:         #d49a83;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-deep);
+    color: var(--cream);
+    font-family: 'GFS Baskerville', Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+}
+
+body {
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(232,200,150,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(184,138,90,0.06) 0%, transparent 50%);
+    background-attachment: fixed;
+}
+
+.container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 80px 24px;
+}
+
+header.titulo {
+    text-align: center;
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+}
+header.titulo h1 {
+    font-size: 2.2em;
+    font-weight: normal;
+    color: var(--gold-2);
+    letter-spacing: 0.08em;
+    margin: 0 0 6px 0;
+    font-style: italic;
+}
+header.titulo .subtitulo {
+    font-size: 0.95em;
+    color: var(--text-soft);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+section {
+    margin-bottom: 40px;
+}
+
+h2 {
+    font-size: 1.05em;
+    color: var(--gold-1);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: normal;
+    margin-bottom: 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+label {
+    display: block;
+    color: var(--text-soft);
+    font-size: 0.85em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+input[type="password"],
+input[type="text"],
+select {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--cream);
+    font-family: inherit;
+    font-size: 1em;
+    border-radius: 2px;
+    margin-bottom: 18px;
+    transition: border-color 0.2s;
+}
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--gold-1);
+}
+
+select option {
+    background: var(--bg-card);
+    color: var(--cream);
+}
+
+button {
+    background: transparent;
+    color: var(--gold-1);
+    border: 1px solid var(--gold-soft);
+    padding: 12px 28px;
+    font-family: inherit;
+    font-size: 0.95em;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+}
+button:hover:not(:disabled) {
+    background: rgba(212, 175, 122, 0.1);
+    color: var(--gold-2);
+    border-color: var(--gold-1);
+}
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+button.primary {
+    background: linear-gradient(135deg, var(--gold-soft), var(--gold-1));
+    color: var(--bg-deep);
+    font-weight: bold;
+    border: none;
+    padding: 14px 36px;
+}
+button.primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+}
+
+/* ==== Api key bar ==== */
+.api-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+}
+.api-row input { margin-bottom: 0; flex-grow: 1; }
+.api-row button { white-space: nowrap; }
+.api-status {
+    font-size: 0.78em;
+    color: var(--text-soft);
+    margin-top: 8px;
+    font-style: italic;
+}
+.api-status.ok { color: var(--gold-1); }
+
+/* ==== Tarjeta del día ==== */
+.tarjeta-hoy {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 32px 28px;
+    text-align: center;
+    min-height: 240px;
+}
+.tarjeta-hoy .dia-fecha {
+    color: var(--gold-soft);
+    font-size: 0.85em;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+}
+.tarjeta-hoy .moon-display {
+    margin: 14px 0;
+}
+.tarjeta-hoy .luna-info {
+    color: var(--gold-1);
+    font-style: italic;
+    font-size: 0.95em;
+    margin-bottom: 24px;
+}
+.tarjeta-hoy .aforismo {
+    font-size: 1.4em;
+    font-style: italic;
+    color: var(--cream);
+    line-height: 1.4;
+    margin-bottom: 22px;
+    padding: 0 8px;
+}
+.tarjeta-hoy .cuerpo {
+    color: var(--text-soft);
+    line-height: 1.65;
+    text-align: justify;
+    padding: 0 14px;
+    font-size: 1em;
+}
+
+/* ==== Selector PDF ==== */
+.fila-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.modo-grupo {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+.modo-grupo .modo-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 12px 8px;
+    color: var(--text-soft);
+    text-transform: none;
+    letter-spacing: 0.05em;
+    font-size: 0.85em;
+    border-radius: 0;
+    transition: all 0.2s;
+}
+.modo-grupo .modo-btn.active {
+    background: var(--gold-soft);
+    color: var(--bg-deep);
+    font-weight: bold;
+}
+.rango-preview {
+    font-size: 0.85em;
+    color: var(--text-soft);
+    font-style: italic;
+    margin-bottom: 18px;
+    min-height: 20px;
+    padding-left: 4px;
+}
+
+.generar-btn-wrap {
+    text-align: center;
+    padding-top: 8px;
+}
+
+/* ==== Loader / progreso ==== */
+.progreso {
+    margin-top: 24px;
+    padding: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    text-align: center;
+    display: none;
+}
+.progreso.activo { display: block; }
+.progreso .estado {
+    color: var(--gold-1);
+    font-size: 0.95em;
+    margin-bottom: 12px;
+    font-style: italic;
+}
+.progreso .barra-bg {
+    background: rgba(212, 175, 122, 0.15);
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.progreso .barra-fill {
+    background: linear-gradient(90deg, var(--gold-soft), var(--gold-2));
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s;
+}
+.progreso .detalle {
+    margin-top: 12px;
+    font-size: 0.82em;
+    color: var(--text-soft);
+}
+
+.error-box {
+    background: rgba(212, 154, 131, 0.15);
+    border: 1px solid var(--err);
+    color: var(--err);
+    padding: 14px;
+    border-radius: 2px;
+    margin-top: 14px;
+    font-size: 0.9em;
+    display: none;
+}
+.error-box.activo { display: block; }
+
+.loader-glifo {
+    display: inline-block;
+    color: var(--gold-1);
+    font-size: 1.3em;
+    animation: girar 2s linear infinite;
+}
+@keyframes girar {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+footer {
+    text-align: center;
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--text-soft);
+    font-size: 0.78em;
+    font-style: italic;
+    letter-spacing: 0.05em;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .container { padding: 24px 16px 60px 16px; }
+    header.titulo h1 { font-size: 1.7em; }
+    .fila-grid { grid-template-columns: 1fr; }
+    .api-row { flex-direction: column; }
+    .tarjeta-hoy .aforismo { font-size: 1.2em; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <header class="titulo">
+        <h1>Tarjetas de la Luna</h1>
+        <div class="subtitulo">Lectura diaria · Generador mensual</div>
+    </header>
+
+    <!-- =================== API KEY =================== -->
+    <section id="api-section">
+        <h2>Clave de acceso</h2>
+        <div class="api-row">
+            <input type="password" id="api-key-input"
+                   placeholder="Pega aquí tu Gemini API Key…" autocomplete="off">
+            <button id="api-key-save">Guardar</button>
+        </div>
+        <div class="api-status" id="api-status">Tu clave queda solo en este navegador.</div>
+    </section>
+
+    <!-- =================== HOY =================== -->
+    <section id="hoy-section">
+        <h2>La luna de hoy</h2>
+        <div class="tarjeta-hoy" id="tarjeta-hoy">
+            <div class="dia-fecha" id="hoy-fecha">—</div>
+            <div class="moon-display" id="hoy-moon">—</div>
+            <div class="luna-info" id="hoy-info">—</div>
+            <div class="aforismo" id="hoy-aforismo">
+                <span class="loader-glifo">✦</span>
+            </div>
+            <div class="cuerpo" id="hoy-cuerpo">Sintonizando con el cielo del día…</div>
+        </div>
+        <div style="text-align:center; margin-top:14px;">
+            <button id="hoy-regenerar" style="font-size:0.8em; padding:8px 18px;">
+                Generar otra interpretación
+            </button>
+        </div>
+    </section>
+
+    <!-- =================== PDF MENSUAL =================== -->
+    <section id="pdf-section">
+        <h2>Generar PDF para imprimir</h2>
+
+        <div class="fila-grid">
+            <div>
+                <label for="mes-select">Mes</label>
+                <select id="mes-select"></select>
+            </div>
+            <div>
+                <label for="anio-select">Año</label>
+                <select id="anio-select"></select>
+            </div>
+        </div>
+
+        <label>Modo de anclaje</label>
+        <div class="modo-grupo">
+            <button class="modo-btn active" data-modo="calendario">Mes calendario</button>
+            <button class="modo-btn" data-modo="lunar">Ciclo lunar</button>
+        </div>
+        <div class="rango-preview" id="rango-preview">—</div>
+
+        <div class="generar-btn-wrap">
+            <button class="primary" id="generar-btn">Generar PDF</button>
+        </div>
+
+        <div class="progreso" id="progreso">
+            <div class="estado" id="progreso-estado">Iniciando…</div>
+            <div class="barra-bg"><div class="barra-fill" id="barra-fill"></div></div>
+            <div class="detalle" id="progreso-detalle">—</div>
+        </div>
+
+        <div class="error-box" id="error-box"></div>
+    </section>
+
+    <footer>
+        Cálculos astronómicos con astronomy-engine · Interpretación con Gemini 2.5 Flash · PDF generado en navegador con jsPDF
+    </footer>
+
+</div>
+
+<script>
+// ============================================================
+// CONSTANTES
+// ============================================================
+const MODEL_NAME = "gemini-2.5-flash";
+const SIGNOS = ["Aries","Tauro","Géminis","Cáncer","Leo","Virgo",
+                "Libra","Escorpio","Sagitario","Capricornio","Acuario","Piscis"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio",
+               "julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MESES_CORTOS = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const DIAS_SEMANA = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+
+// Paleta del PDF (crema impresa)
+const PDF_COLORS = {
+    bg:       [250, 245, 236],  // crema
+    text:     [26,  37,  64],   // azul profundo
+    textSoft: [42,  53,  80],
+    gold:     [184, 138, 90],
+    goldSoft: [201, 168, 117],
+    moonDark: [42,  53,  80],
+    moonLight:[240, 217, 168],
+};
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+function norm360(x) { return ((x % 360) + 360) % 360; }
+
+function signoDeGrado(deg) {
+    return SIGNOS[Math.floor(norm360(deg) / 30)];
+}
+
+function longitudEclipticaLuna(when) {
+    const vec   = Astronomy.GeoVector(Astronomy.Body.Moon, when, true);
+    const eclip = Astronomy.Ecliptic(vec);
+    return norm360(eclip.elon);
+}
+
+function nombreFase(d) {
+    d = norm360(d);
+    if (d < 22.5 || d > 337.5) return "Luna nueva";
+    if (d < 67.5)              return "Creciente";
+    if (d < 112.5)             return "Cuarto creciente";
+    if (d < 157.5)             return "Gibosa creciente";
+    if (d < 202.5)             return "Luna llena";
+    if (d < 247.5)             return "Gibosa menguante";
+    if (d < 292.5)             return "Cuarto menguante";
+    return "Menguante";
+}
+
+function diaSemanaLargo(dt) {
+    // dt es Date UTC. weekday según UTC.
+    const idx = (dt.getUTCDay() + 6) % 7;   // JS: 0=Sun .. 6=Sat. Queremos Lun=0.
+    return DIAS_SEMANA[idx];
+}
+
+// ============================================================
+// SVG DE LA LUNA (terminator elíptico, paleta PDF/crema o pantalla)
+// ============================================================
+function moonSvg(faseDeg, sizePx, palette = 'screen') {
+    const R = 18;
+    const d = norm360(faseDeg);
+    const dark   = palette === 'pdf' ? '#2a3550' : '#1a2540';
+    const light  = palette === 'pdf' ? '#f0d9a8' : '#e8c896';
+    const stroke = palette === 'pdf' ? '#b88a5a' : '#d4af7a';
+    const base = `<circle cx="0" cy="0" r="${R}" fill="${dark}" stroke="${stroke}" stroke-width="0.7"/>`;
+
+    if (d < 1 || d > 359) {
+        return `<svg viewBox="-20 -20 40 40" width="${sizePx}" height="${sizePx}" xmlns="http://www.w3.org/2000/svg">${base}</svg>`;
+    }
+    if (d > 179 && d < 181) {
+        return `<svg viewBox="-20 -20 40 40" width="${sizePx}" height="${sizePx}" xmlns="http://www.w3.org/2000/svg">${base}<circle cx="0" cy="0" r="${R-0.5}" fill="${light}"/></svg>`;
+    }
+
+    const rx     = R * Math.abs(Math.cos(d * Math.PI / 180));
+    const waxing = d < 180;
+    const phi    = waxing ? d : (360 - d);
+    const sweep  = phi < 90 ? 0 : 1;
+    const transform = waxing ? "" : 'transform="scale(-1, 1)"';
+    const path = `M 0,-${R} A ${R},${R} 0 0,1 0,${R} A ${rx.toFixed(2)},${R} 0 0,${sweep} 0,-${R} Z`;
+
+    return `<svg viewBox="-20 -20 40 40" width="${sizePx}" height="${sizePx}" xmlns="http://www.w3.org/2000/svg">${base}<path ${transform} d="${path}" fill="${light}"/></svg>`;
+}
+
+// Convertir SVG string a PNG data URL para embeber en el PDF.
+function moonToPNGDataUrl(faseDeg, sizePx = 256) {
+    return new Promise((resolve, reject) => {
+        const svgStr = moonSvg(faseDeg, sizePx, 'pdf');
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = sizePx;
+            canvas.height = sizePx;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, sizePx, sizePx);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+        img.src = url;
+    });
+}
+
+// ============================================================
+// BUSCAR LUNAS NUEVAS (para modo "ciclo lunar")
+// ============================================================
+function buscarLunaNuevaDesde(refDate) {
+    const startTime = Astronomy.MakeTime(refDate);
+    // 0° de elongación = luna nueva. Búsqueda en ventana de 40 días.
+    const found = Astronomy.SearchMoonPhase(0, startTime, 40);
+    return found ? found.date : null;
+}
+
+function cicloLunarParaMes(mes1a12, anio) {
+    // Primera luna nueva en o después del día 1 de ese mes UTC.
+    const refStart = new Date(Date.UTC(anio, mes1a12 - 1, 1, 0, 0, 0));
+    const ln1 = buscarLunaNuevaDesde(refStart);
+    if (!ln1) return null;
+    // Siguiente luna nueva (buscamos a partir de ln1 + 1 día)
+    const next = new Date(ln1.getTime() + 24 * 3600 * 1000);
+    const ln2 = buscarLunaNuevaDesde(next);
+    if (!ln2) return null;
+    // Días entre ambas, redondeado
+    const diasDuracion = Math.round((ln2 - ln1) / (24 * 3600 * 1000));
+    return { inicio: ln1, fin: ln2, dias: diasDuracion };
+}
+
+// ============================================================
+// CONSTRUIR DÍAS (cálculo astronómico)
+// ============================================================
+function construirDias(fechaInicioUTC, nDias) {
+    const dias = [];
+    for (let i = 0; i < nDias; i++) {
+        const dt = new Date(fechaInicioUTC.getTime() + i * 24 * 3600 * 1000);
+        // Muestreamos a las 12:00 UTC siempre, para tener un punto estable.
+        const sampleDt = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 12, 0, 0));
+        const when = Astronomy.MakeTime(sampleDt);
+        const lonLuna = longitudEclipticaLuna(when);
+        const faseAng = Astronomy.MoonPhase(when);
+        dias.push({
+            fechaDt:     sampleDt,
+            diaSemana:   diaSemanaLargo(sampleDt),
+            fechaLarga:  `${sampleDt.getUTCDate()} de ${MESES[sampleDt.getUTCMonth()]}`,
+            fechaCorta:  `${String(sampleDt.getUTCDate()).padStart(2,'0')}.${String(sampleDt.getUTCMonth()+1).padStart(2,'0')}.${sampleDt.getUTCFullYear()}`,
+            lonLunaDeg:  lonLuna,
+            signo:       signoDeGrado(lonLuna),
+            faseDeg:     faseAng,
+            faseNombre:  nombreFase(faseAng),
+        });
+    }
+    return dias;
+}
+
+// ============================================================
+// PROMPT (idéntico patrón al script Python)
+// ============================================================
+const EJEMPLOS_FEW_SHOT = [
+    { signo: "Virgo",     fase: "Gibosa creciente",
+      aforismo: "Lo que se afina en lo pequeño sostiene el todo",
+      cuerpo: "El día pide atender lo concreto: ese papel pendiente, ese cuerpo que merece comida real, ese rincón que pedía orden. La luz está casi plena y muestra exactamente lo que falta retocar antes de la culminación. No es momento de empezar nada nuevo; es momento de afinar." },
+    { signo: "Libra",     fase: "Gibosa creciente",
+      aforismo: "Cada espejo devuelve lo no visto",
+      cuerpo: "Las conversaciones tienen peso especial: lo que escuchas en otro suele estar también en ti. Mira los desequilibrios sin querer arreglarlos de un tirón — primero nombrarlos. La belleza también es información." },
+    { signo: "Escorpio",  fase: "Gibosa creciente",
+      aforismo: "Pide luz lo que evitas mirar de frente",
+      cuerpo: "Lo superficial se siente insuficiente. Aparece la necesidad de bajar a otra capa: una emoción sin nombre, un asunto que pediste no tocar. Permite el descenso sin dramatizarlo." },
+    { signo: "Escorpio",  fase: "Luna llena",
+      aforismo: "Sube a la superficie lo que descansaba abajo",
+      cuerpo: "Plenitud emocional con fondo. Lo guardado pide expresión, y conviene dejarlo salir con palabras antes que con reacciones. Noche para soltar, no para acumular." },
+    { signo: "Sagitario", fase: "Luna llena",
+      aforismo: "Después del descenso, el horizonte se ensancha",
+      cuerpo: "La intensidad de los días previos se traduce en ganas de mirar más lejos. El cielo invita a recuperar perspectiva: una caminata, una idea grande, una conversación sobre lo que sí importa. La plenitud lunar te encuentra con más espacio dentro." },
+];
+
+function construirPrompt(signo, faseNombre, faseDeg, diaSemana, fechaLarga) {
+    const ejemplos = EJEMPLOS_FEW_SHOT.map(e =>
+        `EJEMPLO — Luna en ${e.signo} · ${e.fase}\n[AFORISMO]\n${e.aforismo}\n[CUERPO]\n${e.cuerpo}`
+    ).join('\n\n');
+
+    return `Tu identidad: Eres un consultor astrológico serio, profesional y elegante. Cálido y cercano. Te diriges al usuario de tú. Lenguaje poético pero preciso, frases cortas y contundentes. Sin lenguaje de ventas, sin urgencia forzada, sin frases hechas del mundo espiritual popular. Sin citar autores.
+
+Vas a escribir UNA tarjeta diaria de Luna para imprimir. La tarjeta consta de dos bloques:
+
+1) AFORISMO — una sola línea contundente que captura la cualidad del día.
+   Reglas estrictas del aforismo:
+   - Máximo 10 palabras.
+   - NO empezar con la palabra "Hoy".
+   - NO empezar con artículo definido suelto ("El...", "La...", "Los..."). Sí puede comenzar con construcción pronominal o sustantivo ("Lo que...", "Cada...", "Pide luz...", "Sube a...").
+   - Sin exclamaciones, sin signos de admiración.
+   - Sin clichés del mundo espiritual ("conecta con tu yo interior", "abraza tu luz", "el universo conspira", "energía positiva", etc.).
+   - Tono de aforismo: precisa, sugiere, no instruye.
+
+2) CUERPO — máximo 3 frases (mejor 2-3). Aterriza la cualidad del día en imágenes vivenciales concretas. NO menciones el signo ni la casa técnicamente — traduce su cualidad a una imagen viva de qué tipo de clima interior y qué territorio cotidiano se activa. NO uses "hoy"; sí puedes decir "el día", "la jornada", "esta luz". Sin frases hechas espirituales.
+
+DATOS ASTRONÓMICOS PARA LA TARJETA QUE VAS A ESCRIBIR:
+- Fecha: ${diaSemana} ${fechaLarga}
+- Luna en: ${signo}
+- Fase lunar: ${faseNombre} (ángulo de fase: ${faseDeg.toFixed(1)}°)
+
+EJEMPLOS DE TARJETAS YA ESCRITAS EN EL MISMO TONO (no los copies; sirven como ancla de estilo):
+
+${ejemplos}
+
+INSTRUCCIONES DE SALIDA:
+Genera exactamente dos bloques, separados por las etiquetas exactas en mayúsculas entre corchetes. Solo prosa, sin markdown, sin asteriscos, sin listas, sin comillas.
+
+[AFORISMO]
+(tu aforismo aquí, una sola línea)
+
+[CUERPO]
+(tus 2-3 frases aquí)
+`;
+}
+
+// ============================================================
+// LLAMADA A GEMINI
+// ============================================================
+async function llamarGemini(prompt, apiKey) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+    const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+            temperature: 0.85,
+            topP: 0.95,
+        }
+    };
+    let lastError = null;
+    for (let intento = 1; intento <= 3; intento++) {
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            if (!resp.ok) {
+                const txt = await resp.text();
+                throw new Error(`Gemini ${resp.status}: ${txt.slice(0,200)}`);
+            }
+            const data = await resp.json();
+            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        } catch (e) {
+            lastError = e;
+            if (intento < 3) await new Promise(r => setTimeout(r, intento * 1500));
+        }
+    }
+    throw lastError;
+}
+
+function parsearRespuesta(texto) {
+    const afoMatch = texto.match(/\[AFORISMO\](.*?)(?=\[CUERPO\]|$)/s);
+    const cueMatch = texto.match(/\[CUERPO\](.*)/s);
+    const trim = (s) => (s || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+    return {
+        aforismo: trim(afoMatch?.[1]) || "Sin aforismo generado",
+        cuerpo:   trim(cueMatch?.[1]) || "El cuerpo de esta tarjeta no se generó correctamente.",
+    };
+}
+
+async function generarTextoDia(dia, apiKey) {
+    const prompt = construirPrompt(dia.signo, dia.faseNombre, dia.faseDeg,
+                                   dia.diaSemana, dia.fechaLarga);
+    const raw = await llamarGemini(prompt, apiKey);
+    return parsearRespuesta(raw);
+}
+
+// ============================================================
+// GENERAR PDF (jsPDF)
+// ============================================================
+async function generarPDF(dias, textos, nombreArchivo) {
+    const { jsPDF } = window.jspdf;
+    // Letter horizontal en cm: 27.94 × 21.59
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'cm', format: 'letter' });
+    const W = 27.94, H = 21.59;
+
+    // 6 tarjetas por hoja en 3×2. Tarjeta 9×9 cm. Grid 27×18. Centrado:
+    const cardSize = 9;
+    const gridW = 3 * cardSize, gridH = 2 * cardSize;
+    const offsetX = (W - gridW) / 2;
+    const offsetY = (H - gridH) / 2;
+
+    const total = dias.length;
+    for (let i = 0; i < total; i++) {
+        const dia = dias[i];
+        const txt = textos[i];
+        const posEnPagina = i % 6;
+        if (i > 0 && posEnPagina === 0) doc.addPage();
+
+        const col = posEnPagina % 3;
+        const row = Math.floor(posEnPagina / 3);
+        const x = offsetX + col * cardSize;
+        const y = offsetY + row * cardSize;
+
+        // Fondo de página (crema) — solo en la primera tarjeta de cada hoja.
+        if (posEnPagina === 0) {
+            doc.setFillColor(...PDF_COLORS.bg);
+            doc.rect(0, 0, W, H, 'F');
+        }
+
+        // Borde de tarjeta
+        doc.setDrawColor(...PDF_COLORS.goldSoft);
+        doc.setLineWidth(0.018);    // ~0.5pt
+        doc.rect(x, y, cardSize, cardSize, 'S');
+
+        // Coordenadas internas
+        const padX = 0.6, padY = 0.7;
+        const innerL = x + padX, innerR = x + cardSize - padX;
+        const innerW = cardSize - 2 * padX;
+        const centerX = x + cardSize / 2;
+        let cursorY = y + padY;
+
+        // ----- Día de la semana (mayúsculas, dorado) -----
+        doc.setFont('times', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...PDF_COLORS.gold);
+        doc.setCharSpace(0.07);
+        doc.text(dia.diaSemana.toUpperCase(), centerX, cursorY + 0.25, { align: 'center' });
+        doc.setCharSpace(0);
+        cursorY += 0.55;
+
+        // ----- Fecha larga (cursiva, azul) -----
+        doc.setFont('times', 'italic');
+        doc.setFontSize(10);
+        doc.setTextColor(...PDF_COLORS.text);
+        doc.text(dia.fechaLarga, centerX, cursorY + 0.3, { align: 'center' });
+        cursorY += 0.9;
+
+        // ----- Luna (PNG centrada) -----
+        const moonSize = 1.5;
+        const moonPng = await moonToPNGDataUrl(dia.faseDeg, 256);
+        doc.addImage(moonPng, 'PNG',
+                     centerX - moonSize / 2, cursorY,
+                     moonSize, moonSize);
+        cursorY += moonSize + 0.15;
+
+        // ----- Meta (signo · fase) -----
+        doc.setFont('times', 'italic');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...PDF_COLORS.gold);
+        doc.text(`Luna en ${dia.signo} · ${dia.faseNombre}`, centerX, cursorY + 0.22, { align: 'center' });
+        cursorY += 0.65;
+
+        // ----- Aforismo (cursiva, azul, centrado, wrap) -----
+        doc.setFont('times', 'italic');
+        doc.setFontSize(11);
+        doc.setTextColor(...PDF_COLORS.text);
+        const aforismoLines = doc.splitTextToSize(txt.aforismo, innerW - 0.2);
+        aforismoLines.forEach((line, idx) => {
+            doc.text(line, centerX, cursorY + 0.4 + idx * 0.46, { align: 'center' });
+        });
+        cursorY += 0.4 + aforismoLines.length * 0.46 + 0.15;
+
+        // ----- Cuerpo (justificado, gris-azul) -----
+        doc.setFont('times', 'normal');
+        doc.setFontSize(8.3);
+        doc.setTextColor(...PDF_COLORS.textSoft);
+        const cuerpoLines = doc.splitTextToSize(txt.cuerpo, innerW);
+        const lineHeight = 0.36;
+        cuerpoLines.forEach((line, idx) => {
+            doc.text(line, innerL, cursorY + 0.3 + idx * lineHeight,
+                     { align: 'justify', maxWidth: innerW });
+        });
+
+        // ----- Footer (línea + día N de N) -----
+        const footerY = y + cardSize - 0.85;
+        doc.setDrawColor(...PDF_COLORS.goldSoft);
+        doc.setLineWidth(0.012);
+        doc.line(innerL, footerY, innerR, footerY);
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(6.2);
+        doc.setTextColor(...PDF_COLORS.goldSoft);
+        doc.setCharSpace(0.06);
+        doc.text(`DÍA ${i+1} DE ${total} · ${dia.fechaCorta}`,
+                 centerX, footerY + 0.35, { align: 'center' });
+        doc.setCharSpace(0);
+    }
+
+    doc.save(nombreArchivo);
+}
+
+// ============================================================
+// UI - api key
+// ============================================================
+function getApiKey() {
+    return localStorage.getItem('user_cosmos_key') || '';
+}
+function setApiKey(k) {
+    localStorage.setItem('user_cosmos_key', k);
+    refrescarApiStatus();
+}
+function refrescarApiStatus() {
+    const key = getApiKey();
+    const el = document.getElementById('api-status');
+    if (key) {
+        el.textContent = `Clave guardada (••••${key.slice(-4)}). Vive solo en este navegador.`;
+        el.classList.add('ok');
+    } else {
+        el.textContent = "Tu clave queda solo en este navegador.";
+        el.classList.remove('ok');
+    }
+}
+
+// ============================================================
+// UI - tarjeta del día
+// ============================================================
+async function renderTarjetaHoy(forzarRegenerar = false) {
+    const cont = {
+        fecha: document.getElementById('hoy-fecha'),
+        moon:  document.getElementById('hoy-moon'),
+        info:  document.getElementById('hoy-info'),
+        afo:   document.getElementById('hoy-aforismo'),
+        cue:   document.getElementById('hoy-cuerpo'),
+    };
+
+    const now = new Date();
+    const sampleDt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 0, 0));
+    const when = Astronomy.MakeTime(sampleDt);
+    const lonLuna = longitudEclipticaLuna(when);
+    const faseAng = Astronomy.MoonPhase(when);
+    const dia = {
+        fechaDt:     sampleDt,
+        diaSemana:   diaSemanaLargo(sampleDt),
+        fechaLarga:  `${sampleDt.getUTCDate()} de ${MESES[sampleDt.getUTCMonth()]}`,
+        fechaCorta:  `${String(sampleDt.getUTCDate()).padStart(2,'0')}.${String(sampleDt.getUTCMonth()+1).padStart(2,'0')}.${sampleDt.getUTCFullYear()}`,
+        signo:       signoDeGrado(lonLuna),
+        faseDeg:     faseAng,
+        faseNombre:  nombreFase(faseAng),
+    };
+
+    cont.fecha.textContent = `${dia.diaSemana} ${dia.fechaLarga}`;
+    cont.moon.innerHTML    = moonSvg(dia.faseDeg, 96, 'screen');
+    cont.info.textContent  = `Luna en ${dia.signo} · ${dia.faseNombre}`;
+    cont.afo.innerHTML     = '<span class="loader-glifo">✦</span>';
+    cont.cue.textContent   = 'Pidiendo a Gemini la interpretación del día…';
+
+    const apiKey = getApiKey();
+    if (!apiKey) {
+        cont.afo.innerHTML   = '—';
+        cont.cue.textContent = 'Guarda tu clave de Gemini arriba para ver la interpretación del día.';
+        return;
+    }
+
+    // Cache por día (clave: AFO_<fecha>) para evitar regenerar al recargar.
+    // Saltarse la cache si forzarRegenerar = true.
+    const cacheKey = `tarjeta_hoy_${dia.fechaCorta}`;
+    if (!forzarRegenerar) {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            cont.afo.textContent = parsed.aforismo;
+            cont.cue.textContent = parsed.cuerpo;
+            return;
+        }
+    }
+
+    try {
+        const texto = await generarTextoDia(dia, apiKey);
+        localStorage.setItem(cacheKey, JSON.stringify(texto));
+        cont.afo.textContent = texto.aforismo;
+        cont.cue.textContent = texto.cuerpo;
+    } catch (e) {
+        cont.afo.innerHTML   = '—';
+        cont.cue.textContent = `Error: ${e.message}`;
+    }
+}
+
+// ============================================================
+// UI - generador PDF
+// ============================================================
+let modoActual = 'calendario';
+
+function poblarSelectores() {
+    const ahora = new Date();
+    const mesActual = ahora.getUTCMonth();
+    const anioActual = ahora.getUTCFullYear();
+
+    const mesSel = document.getElementById('mes-select');
+    MESES.forEach((m, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = m.charAt(0).toUpperCase() + m.slice(1);
+        if (i === mesActual) opt.selected = true;
+        mesSel.appendChild(opt);
+    });
+
+    const anioSel = document.getElementById('anio-select');
+    for (let y = anioActual; y <= anioActual + 3; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === anioActual) opt.selected = true;
+        anioSel.appendChild(opt);
+    }
+}
+
+function calcularRango() {
+    const mes  = parseInt(document.getElementById('mes-select').value, 10);
+    const anio = parseInt(document.getElementById('anio-select').value, 10);
+
+    if (modoActual === 'calendario') {
+        const inicio = new Date(Date.UTC(anio, mes, 1, 12, 0, 0));
+        const ultimoDia = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate(); // último día del mes
+        return { inicio, dias: ultimoDia, etiqueta: `mes ${MESES_CORTOS[mes]} ${anio}` };
+    } else {
+        const ciclo = cicloLunarParaMes(mes + 1, anio);
+        if (!ciclo) return null;
+        // Muestreo a las 12 UTC del día de la luna nueva.
+        const ln = ciclo.inicio;
+        const inicio = new Date(Date.UTC(ln.getUTCFullYear(), ln.getUTCMonth(), ln.getUTCDate(), 12, 0, 0));
+        return { inicio, dias: ciclo.dias, etiqueta: `ciclo lunar ${MESES_CORTOS[mes]} ${anio}`, ciclo };
+    }
+}
+
+function actualizarRangoPreview() {
+    const rango = calcularRango();
+    const el = document.getElementById('rango-preview');
+    if (!rango) {
+        el.textContent = 'No se pudo calcular el ciclo lunar para ese mes.';
+        return;
+    }
+    const f1 = rango.inicio;
+    const f2 = new Date(f1.getTime() + (rango.dias - 1) * 24 * 3600 * 1000);
+    const fmt = (d) => `${d.getUTCDate()} ${MESES_CORTOS[d.getUTCMonth()].toLowerCase()} ${d.getUTCFullYear()}`;
+    if (modoActual === 'calendario') {
+        el.textContent = `Del ${fmt(f1)} al ${fmt(f2)} · ${rango.dias} tarjetas · ${Math.ceil(rango.dias / 6)} hojas`;
+    } else {
+        const f1n = rango.ciclo.inicio;
+        const f2n = rango.ciclo.fin;
+        el.textContent = `Luna nueva del ${fmt(f1n)} a la del ${fmt(f2n)} · ${rango.dias} tarjetas · ${Math.ceil(rango.dias / 6)} hojas`;
+    }
+}
+
+function setModo(m) {
+    modoActual = m;
+    document.querySelectorAll('.modo-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.modo === m);
+    });
+    actualizarRangoPreview();
+}
+
+function setProgreso(porcentaje, estadoTxt, detalleTxt) {
+    document.getElementById('progreso').classList.add('activo');
+    document.getElementById('barra-fill').style.width = `${porcentaje}%`;
+    if (estadoTxt !== undefined) document.getElementById('progreso-estado').innerHTML = estadoTxt;
+    if (detalleTxt !== undefined) document.getElementById('progreso-detalle').textContent = detalleTxt;
+}
+function ocultarProgreso() {
+    document.getElementById('progreso').classList.remove('activo');
+}
+function mostrarError(msg) {
+    const el = document.getElementById('error-box');
+    el.textContent = msg;
+    el.classList.add('activo');
+}
+function ocultarError() {
+    document.getElementById('error-box').classList.remove('activo');
+}
+
+async function handleGenerarPDF() {
+    ocultarError();
+    const apiKey = getApiKey();
+    if (!apiKey) {
+        mostrarError('Necesitas guardar tu Gemini API Key arriba antes de generar.');
+        return;
+    }
+
+    const btn = document.getElementById('generar-btn');
+    btn.disabled = true;
+
+    const rango = calcularRango();
+    if (!rango) {
+        mostrarError('No se pudo calcular el rango de fechas. Intenta otro mes.');
+        btn.disabled = false;
+        return;
+    }
+
+    try {
+        // 1. Calcular días
+        setProgreso(2, '<span class="loader-glifo">✦</span> &nbsp; Calculando posiciones lunares', `${rango.dias} días`);
+        await new Promise(r => setTimeout(r, 100));
+        const dias = construirDias(rango.inicio, rango.dias);
+
+        // 2. Llamadas a Gemini
+        const textos = [];
+        for (let i = 0; i < dias.length; i++) {
+            const d = dias[i];
+            setProgreso(
+                5 + (i / dias.length) * 80,
+                `<span class="loader-glifo">✦</span> &nbsp; Pidiendo a Gemini la tarjeta ${i+1} de ${dias.length}`,
+                `${d.fechaCorta} · Luna en ${d.signo} · ${d.faseNombre}`
+            );
+            try {
+                const t = await generarTextoDia(d, apiKey);
+                textos.push(t);
+            } catch (e) {
+                console.warn(`Falló tarjeta ${i+1}:`, e);
+                textos.push({
+                    aforismo: 'Texto no generado',
+                    cuerpo:   `Esta tarjeta no se pudo generar (${e.message}). Puedes regenerar el PDF para volver a intentar.`,
+                });
+            }
+            // Cushion ligero para no saturar
+            if (i < dias.length - 1) await new Promise(r => setTimeout(r, 300));
+        }
+
+        // 3. Construir PDF
+        setProgreso(88, '<span class="loader-glifo">✦</span> &nbsp; Armando el PDF', 'Componiendo páginas…');
+        await new Promise(r => setTimeout(r, 100));
+
+        const nombre = `tarjetas-luna-${rango.etiqueta.replace(/\s+/g,'-')}.pdf`;
+        await generarPDF(dias, textos, nombre);
+
+        setProgreso(100, '✓ PDF generado', `Descarga iniciada: ${nombre}`);
+        setTimeout(ocultarProgreso, 4500);
+    } catch (e) {
+        console.error(e);
+        ocultarProgreso();
+        mostrarError(`Error generando el PDF: ${e.message}`);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+    // ---- API key ----
+    const inputKey = document.getElementById('api-key-input');
+    const existing = getApiKey();
+    if (existing) inputKey.value = existing;
+    refrescarApiStatus();
+
+    document.getElementById('api-key-save').addEventListener('click', () => {
+        const v = inputKey.value.trim();
+        if (!v) return;
+        setApiKey(v);
+        renderTarjetaHoy();
+    });
+    inputKey.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('api-key-save').click();
+    });
+
+    // ---- Tarjeta del día ----
+    renderTarjetaHoy();
+    document.getElementById('hoy-regenerar').addEventListener('click', () => {
+        renderTarjetaHoy(true);
+    });
+
+    // ---- Selector PDF ----
+    poblarSelectores();
+    actualizarRangoPreview();
+    document.getElementById('mes-select').addEventListener('change', actualizarRangoPreview);
+    document.getElementById('anio-select').addEventListener('change', actualizarRangoPreview);
+    document.querySelectorAll('.modo-btn').forEach(btn => {
+        btn.addEventListener('click', () => setModo(btn.dataset.modo));
+    });
+    document.getElementById('generar-btn').addEventListener('click', handleGenerarPDF);
+});
+</script>
+
+</body>
+</html>
